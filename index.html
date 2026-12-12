@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="my" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>မင်္ဂလာဖိတ်စာ | Wedding Invitation</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Padauk for crisp Myanmar typography & Cormorant Garamond / Inter for English -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600&family=Padauk:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Tone.js for gentle ambient chime (no external audio file dependency) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        myanmar: ['"Padauk"', 'sans-serif'],
+                        serif: ['"Cormorant Garamond"', 'serif'],
+                        sans: ['"Inter"', '"Padauk"', 'sans-serif'],
+                    },
+                    colors: {
+                        ivory: '#FDFBF7',
+                        cream: '#F6F0E6',
+                        gold: {
+                            light: '#E5C98B',
+                            DEFAULT: '#C59B48',
+                            dark: '#9A742A',
+                        },
+                        burgundy: {
+                            light: '#9E4758',
+                            DEFAULT: '#722637',
+                            dark: '#4D1622',
+                        },
+                        kbz: '#0054A6'
+                    },
+                    animation: {
+                        'ken-burns': 'kenBurns 14s ease-in-out infinite alternate',
+                        'float-slow': 'floatSlow 6s ease-in-out infinite',
+                        'fade-in-up': 'fadeInUp 0.8s ease-out forwards',
+                    },
+                    keyframes: {
+                        kenBurns: {
+                            '0%': { transform: 'scale(1) translate(0%, 0%)' },
+                            '100%': { transform: 'scale(1.14) translate(-2%, -1.5%)' },
+                        },
+                        floatSlow: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-8px)' },
+                        },
+                        fadeInUp: {
+                            '0%': { opacity: '0', transform: 'translateY(18px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #FDFBF7;
+            color: #3D2B24;
+            font-family: 'Padauk', 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* Subtle floral/gold ornamental border */
+        .gold-frame {
+            border: 1px solid rgba(197, 155, 72, 0.45);
+            box-shadow: 0 12px 35px -10px rgba(114, 38, 55, 0.12);
+        }
+
+        .gold-gradient-text {
+            background: linear-gradient(135deg, #9A742A 0%, #D4AF37 50%, #8C6420 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Falling petal canvas behind content */
+        #petal-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* Custom Toggle Switch Pill Transition */
+        .switch-pill-bg {
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.35s ease;
+        }
+
+        /* Smooth Ken Burns Zoom/Pan for Pre-wedding Carousel */
+        .slide-active .ken-burns-img {
+            animation: kenBurns 12s ease-in-out infinite alternate;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-gold/20 selection:text-burgundy">
+
+    <!-- Floating Petal & Sparkle Background Canvas -->
+    <canvas id="petal-canvas"></canvas>
+
+    <!-- Floating Ambient Music Toggle Button -->
+    <button id="music-toggle" onclick="toggleAmbientMusic()" aria-label="Toggle Music"
+        class="fixed bottom-5 right-5 z-40 flex items-center gap-2 bg-white/90 backdrop-blur-md border border-gold/40 text-burgundy px-3.5 py-2.5 rounded-full shadow-lg hover:scale-105 active:scale-95 transition-all">
+        <span id="music-icon" class="text-gold-dark">
+            <!-- Music Note Icon -->
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 18V5l12-2v13"></path>
+                <circle cx="6" cy="18" r="3"></circle>
+                <circle cx="18" cy="16" r="3"></circle>
+            </svg>
+        </span>
+        <span id="music-label" class="text-xs font-medium">တေးသံဖွင့်ရန်</span>
+    </button>
+
+    <!-- Toast Notification Box (Replaces alert()) -->
+    <div id="toast-box" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-4">
+        <div class="bg-burgundy text-ivory px-5 py-2.5 rounded-full shadow-xl border border-gold/50 text-sm flex items-center gap-2">
+            <svg class="w-4 h-4 text-gold-light shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+            </svg>
+            <span id="toast-message">ကူးယူပြီးပါပြီ</span>
+        </div>
+    </div>
+
+    <!-- Main Mobile-First Invitation Container -->
+    <main class="relative z-20 max-w-xl mx-auto px-4 py-8 sm:py-12 space-y-12">
+
+        <!-- =========================================================
+             1. HERO / OPENING COVER SECTION
+             ========================================================= -->
+        <header class="relative bg-white/90 backdrop-blur-sm rounded-3xl p-7 sm:p-10 text-center gold-frame overflow-hidden animate-fade-in-up">
+            <!-- Decorative Corner Flourishes -->
+            <div class="absolute top-3 left-3 w-10 h-10 border-t-2 border-l-2 border-gold/50 rounded-tl-xl"></div>
+            <div class="absolute top-3 right-3 w-10 h-10 border-t-2 border-r-2 border-gold/50 rounded-tr-xl"></div>
+            <div class="absolute bottom-3 left-3 w-10 h-10 border-b-2 border-l-2 border-gold/50 rounded-bl-xl"></div>
+            <div class="absolute bottom-3 right-3 w-10 h-10 border-b-2 border-r-2 border-gold/50 rounded-br-xl"></div>
+
+            <p class="text-xs uppercase tracking-[0.25em] text-gold-dark font-semibold mb-2">Wedding Invitation</p>
+            <h2 class="text-lg sm:text-xl font-bold text-burgundy mb-4">မင်္ဂလာဧည့်ခံပွဲ ဖိတ်ကြားလွှာ</h2>
+
+            <!-- Ornamental Divider -->
+            <div class="flex items-center justify-center gap-3 my-4">
+                <span class="h-[1px] w-12 bg-gradient-to-r from-transparent to-gold"></span>
+                <svg class="w-5 h-5 text-gold" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                </svg>
+                <span class="h-[1px] w-12 bg-gradient-to-l from-transparent to-gold"></span>
+            </div>
+
+            <!-- Couple Names (Edit names here) -->
+            <div class="my-6 space-y-2">
+                <h1 class="text-2xl sm:text-3xl font-bold gold-gradient-text leading-relaxed">
+                    မောင်ကျော်ဇေယျာ
+                </h1>
+                <p class="font-serif italic text-xl text-gold-dark">&amp;</p>
+                <h1 class="text-2xl sm:text-3xl font-bold gold-gradient-text leading-relaxed">
+                    မသီရိရတနာ
+                </h1>
+            </div>
+
+            <p class="text-sm sm:text-base text-stone-600 leading-relaxed max-w-md mx-auto">
+                ကျွန်ုပ်တို့၏ မင်္ဂလာအခမ်းအနားသို့ ကြွရောက်ချီးမြှင့်ပေးပါရန် လေးစားစွာဖြင့် ဖိတ်ကြားအပ်ပါသည်။
+            </p>
+
+            <!-- Wedding Date Badge -->
+            <div class="mt-6 inline-block bg-cream border border-gold/40 rounded-2xl px-6 py-3">
+                <p class="text-xs text-gold-dark uppercase tracking-wider font-semibold">Save The Date</p>
+                <p class="text-base sm:text-lg font-bold text-burgundy mt-0.5">၂၀၂၇ ခုနှစ်၊ ဇန်နဝါရီလ (၂၄) ရက်၊ တနင်္ဂနွေနေ့</p>
+                <p class="text-xs sm:text-sm text-stone-600 mt-0.5">နံနက် ၉:၀၀ နာရီ မှ ၁၁:၃၀ နာရီ အထိ</p>
+            </div>
+
+            <!-- Live Countdown Timer -->
+            <div id="countdown" class="grid grid-cols-4 gap-2 sm:gap-3 mt-6 max-w-sm mx-auto">
+                <div class="bg-ivory border border-gold/30 rounded-xl p-2.5">
+                    <span id="cd-days" class="block text-xl sm:text-2xl font-serif font-bold text-burgundy">00</span>
+                    <span class="text-[11px] text-stone-500">ရက်</span>
+                </div>
+                <div class="bg-ivory border border-gold/30 rounded-xl p-2.5">
+                    <span id="cd-hours" class="block text-xl sm:text-2xl font-serif font-bold text-burgundy">00</span>
+                    <span class="text-[11px] text-stone-500">နာရီ</span>
+                </div>
+                <div class="bg-ivory border border-gold/30 rounded-xl p-2.5">
+                    <span id="cd-mins" class="block text-xl sm:text-2xl font-serif font-bold text-burgundy">00</span>
+                    <span class="text-[11px] text-stone-500">မိနစ်</span>
+                </div>
+                <div class="bg-ivory border border-gold/30 rounded-xl p-2.5">
+                    <span id="cd-secs" class="block text-xl sm:text-2xl font-serif font-bold text-burgundy">00</span>
+                    <span class="text-[11px] text-stone-500">စက္ကန့်</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- =========================================================
+             2. WEDDING INVITATION CARD PHOTO (မင်္ဂလာဆောင်ဖိတ်စာရွက်ပုံ)
+             ========================================================= -->
+        <section class="bg-white/90 backdrop-blur-sm rounded-3xl p-6 sm:p-8 gold-frame">
+            <div class="text-center mb-5">
+                <span class="text-xs uppercase tracking-widest text-gold-dark font-semibold">Official Card</span>
+                <h3 class="text-xl font-bold text-burgundy mt-1">မင်္ဂလာဆောင်ဖိတ်စာရွက်</h3>
+                <p class="text-xs text-stone-500 mt-1">ပုံကိုနှိပ်၍ အကြီးချဲ့ကြည့်ရှုနိုင်ပါသည်</p>
+            </div>
+
+            <!-- 
+                GITHUB PAGES INSTRUCTION:
+                သင်၏ မင်္ဂလာဆောင်ဖိတ်စာပုံကို GitHub repo ထဲရှိ "images/invitation-card.jpg" တွင်ထည့်ပါ။
+                ပုံမထည့်ရသေးခင် လှပနေစေရန် fallback SVG ဖိတ်စာဒီဇိုင်းကို အလိုအလျောက် ပြသပေးထားပါသည်။
+            -->
+            <div onclick="openLightbox(document.getElementById('invitation-card-img').src)"
+                 class="group relative cursor-pointer rounded-2xl overflow-hidden border-2 border-gold/40 shadow-md bg-cream transition-transform duration-300 hover:scale-[1.01]">
+                
+                <img id="invitation-card-img"
+                     src="./images/invitation-card.jpg"
+                     alt="မင်္ဂလာဆောင်ဖိတ်စာရွက်ပုံ"
+                     class="w-full h-auto object-cover"
+                     onerror="this.onerror=null; this.src='https://placehold.co/800x1100/FDFBF7/722637?text=%E1%80%99%E1%80%84%E1%80%BA%E1%80%B9%E1%80%82%E1%80%9C%E1%80%AC%E1%80%96%E1%80%AD%E1%80%90%E1%80%BA%E1%80%85%E1%80%AC%E1%80%9B%E1%80%BD%E1%80%80%E1%80%BA%E1%80%95%E1%80%AF%E1%80%B6%0A(images/invitation-card.jpg)';">
+
+                <!-- Zoom Overlay Hint -->
+                <div class="absolute inset-0 bg-burgundy/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                    <span class="bg-white/95 text-burgundy px-4 py-2 rounded-full text-xs font-semibold shadow-lg flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"></path>
+                        </svg>
+                        ဖိတ်စာအပြည့်အစုံကြည့်ရန်
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             3. PRE-WEDDING PHOTOS WITH MOTION (Ken Burns Effect)
+             ========================================================= -->
+        <section class="bg-white/90 backdrop-blur-sm rounded-3xl p-6 sm:p-8 gold-frame">
+            <div class="text-center mb-5">
+                <span class="text-xs uppercase tracking-widest text-gold-dark font-semibold">Our Moments</span>
+                <h3 class="text-xl font-bold text-burgundy mt-1">Pre-Wedding အမှတ်တရပုံရိပ်များ</h3>
+            </div>
+
+            <!-- Motion Photo Carousel Container -->
+            <div class="relative rounded-2xl overflow-hidden border border-gold/40 shadow-lg aspect-[4/5] bg-stone-900">
+                <!-- Slides Wrapper -->
+                <div id="prewedding-slider" class="w-full h-full relative">
+                    <!-- 
+                        GITHUB PAGES INSTRUCTION:
+                        သင်၏ Pre-wedding ဓာတ်ပုံများကို "images/prewedding-1.jpg", "images/prewedding-2.jpg", "images/prewedding-3.jpg" 
+                        အဖြစ် ထည့်သွင်းပါ။ Motion (Ken Burns Zoom & Pan) အလိုအလျောက် အလုပ်လုပ်ပါမည်။
+                    -->
+                    <!-- Slide 1 -->
+                    <div class="carousel-slide slide-active absolute inset-0 transition-opacity duration-1000 opacity-100">
+                        <img src="./images/prewedding-1.jpg"
+                             onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=900&q=80';"
+                             alt="Pre-wedding Photo 1"
+                             class="ken-burns-img w-full h-full object-cover">
+                        <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent p-5 text-white">
+                            <p class="font-serif italic text-lg text-gold-light">Forever Begins Today</p>
+                            <p class="text-xs text-white/90">ချစ်ခြင်းမေတ္တာဖြင့် တည်ဆောက်သော နေ့ရက်များ</p>
+                        </div>
+                    </div>
+
+                    <!-- Slide 2 -->
+                    <div class="carousel-slide absolute inset-0 transition-opacity duration-1000 opacity-0 pointer-events-none">
+                        <img src="./images/prewedding-2.jpg"
+                             onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=900&q=80';"
+                             alt="Pre-wedding Photo 2"
+                             class="ken-burns-img w-full h-full object-cover">
+                        <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent p-5 text-white">
+                            <p class="font-serif italic text-lg text-gold-light">Two Hearts, One Soul</p>
+                            <p class="text-xs text-white/90">အတူလျှောက်လှမ်းမည့် အနာဂတ်ခရီးလမ်း</p>
+                        </div>
+                    </div>
+
+                    <!-- Slide 3 -->
+                    <div class="carousel-slide absolute inset-0 transition-opacity duration-1000 opacity-0 pointer-events-none">
+                        <img src="./images/prewedding-3.jpg"
+                             onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=900&q=80';"
+                             alt="Pre-wedding Photo 3"
+                             class="ken-burns-img w-full h-full object-cover">
+                        <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent p-5 text-white">
+                            <p class="font-serif italic text-lg text-gold-light">Together Always</p>
+                            <p class="text-xs text-white/90">ထာဝရလက်တွဲသွားမည့် ချစ်သူနှစ်ဦး</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Previous / Next Controls -->
+                <button onclick="changeSlide(-1)" aria-label="Previous Photo"
+                    class="absolute left-3 top-1/2 -translate-y-1/2 bg-white/75 hover:bg-white text-burgundy p-2.5 rounded-full shadow-md backdrop-blur-sm transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                </button>
+                <button onclick="changeSlide(1)" aria-label="Next Photo"
+                    class="absolute right-3 top-1/2 -translate-y-1/2 bg-white/75 hover:bg-white text-burgundy p-2.5 rounded-full shadow-md backdrop-blur-sm transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                    </svg>
+                </button>
+
+                <!-- Slide Indicators -->
+                <div class="absolute top-3 right-3 flex gap-1.5 bg-black/30 backdrop-blur-sm px-2.5 py-1.5 rounded-full">
+                    <button onclick="goToSlide(0)" class="slide-dot w-2 h-2 rounded-full bg-white transition-all"></button>
+                    <button onclick="goToSlide(1)" class="slide-dot w-2 h-2 rounded-full bg-white/40 transition-all"></button>
+                    <button onclick="goToSlide(2)" class="slide-dot w-2 h-2 rounded-full bg-white/40 transition-all"></button>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             4. SHORT WEDDING VIDEO SECTION (ဗီဒီယိုအတိုလေး)
+             ========================================================= -->
+        <section class="bg-white/90 backdrop-blur-sm rounded-3xl p-6 sm:p-8 gold-frame">
+            <div class="text-center mb-5">
+                <span class="text-xs uppercase tracking-widest text-gold-dark font-semibold">Pre-Wedding Film</span>
+                <h3 class="text-xl font-bold text-burgundy mt-1">အမှတ်တရ ဗီဒီယိုအတိုလေး</h3>
+            </div>
+
+            <!-- 
+                GITHUB PAGES INSTRUCTION:
+                သင်၏ Pre-wedding ဗီဒီယိုဖိုင်ကို "videos/prewedding.mp4" တွင်ထည့်ပါ (GitHub တွင် 25MB အောက် MP4 ဖိုင်ဆိုလျှင် အကောင်းဆုံးဖြစ်ပါသည်)။
+                Poster ပုံအတွက် "images/video-poster.jpg" ကို အသုံးပြုထားပါသည်။
+            -->
+            <div class="relative rounded-2xl overflow-hidden border-2 border-gold/40 shadow-lg bg-stone-900">
+                <video id="wedding-video"
+                       controls
+                       playsinline
+                       preload="metadata"
+                       poster="https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=900&q=80"
+                       class="w-full aspect-video object-cover">
+                    <source src="./videos/prewedding.mp4" type="video/mp4">
+                    <!-- Fallback sample romantic video if local file is not uploaded yet -->
+                    <source src="https://assets.mixkit.co/videos/preview/mixkit-bride-and-groom-walking-in-a-park-42718-large.mp4" type="video/mp4">
+                    သင့် Browser တွင် Video ဖွင့်၍မရနိုင်ပါ။
+                </video>
+            </div>
+            <p class="text-center text-xs text-stone-500 mt-3">
+                ဗီဒီယိုကြည့်ရှုရန် Play ခလုတ်ကို နှိပ်ပါ
+            </p>
+        </section>
+
+        <!-- =========================================================
+             5. RSVP TOGGLE SWITCH (ပွဲတက်မယ် / မတက်ဘူး Switch & KBZPay QR)
+             ========================================================= -->
+        <section class="bg-white/95 backdrop-blur-sm rounded-3xl p-6 sm:p-8 gold-frame">
+            <div class="text-center mb-6">
+                <span class="text-xs uppercase tracking-widest text-gold-dark font-semibold">RSVP &amp; Gift</span>
+                <h3 class="text-xl font-bold text-burgundy mt-1">မင်္ဂလာပွဲ တက်ရောက်မှု အကြောင်းပြန်ရန်</h3>
+                <p class="text-xs sm:text-sm text-stone-600 mt-1">
+                    အောက်ပါခလုတ်နှစ်ခုမှ တစ်ခုကို ရွေးချယ်နှိပ်ပေးပါရှင်/ခင်ဗျာ
+                </p>
+            </div>
+
+            <!-- Interactive Two-State Pill Switch -->
+            <div class="relative bg-cream p-1.5 rounded-2xl border border-gold/40 grid grid-cols-2 gap-1 max-w-md mx-auto shadow-inner">
+                <!-- Sliding Background Indicator -->
+                <div id="switch-indicator"
+                     class="switch-pill-bg absolute top-1.5 bottom-1.5 left-1.5 w-[calc(50%-0.375rem)] bg-burgundy rounded-xl shadow-md">
+                </div>
+
+                <!-- Option 1: Will Attend (ပွဲတက်မယ်) -->
+                <button type="button" id="btn-attend" onclick="setRsvpState('attend')"
+                    class="relative z-10 py-3 px-2 rounded-xl text-sm sm:text-base font-bold transition-colors duration-300 text-white flex items-center justify-center gap-1.5">
+                    <span>🥂</span>
+                    <span>ပွဲတက်မယ်</span>
+                </button>
+
+                <!-- Option 2: Cannot Attend (မတက်ဘူး -> Shows KBZPay Scan) -->
+                <button type="button" id="btn-decline" onclick="setRsvpState('decline')"
+                    class="relative z-10 py-3 px-2 rounded-xl text-sm sm:text-base font-bold transition-colors duration-300 text-burgundy flex items-center justify-center gap-1.5">
+                    <span>💌</span>
+                    <span>မတက်ဘူး</span>
+                </button>
+            </div>
+
+            <!-- =====================================================
+                 STATE A: WILL ATTEND PANEL (ပွဲတက်မယ် နှိပ်ထားချိန်)
+                 ===================================================== -->
+            <div id="panel-attend" class="mt-6 transition-all duration-300">
+                <div class="bg-ivory border border-gold/30 rounded-2xl p-5 space-y-4">
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-full bg-gold/20 text-gold-dark flex items-center justify-center shrink-0 mt-0.5">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-burgundy text-base">မင်္ဂလာခန်းမ နေရာ</h4>
+                            <p class="text-sm text-stone-700 mt-0.5">Novotel Yangon Max (Ballroom 1), ပြည်လမ်း၊ ရန်ကုန်မြို့။</p>
+                            <a href="https://maps.google.com/?q=Novotel+Yangon+Max" target="_blank" rel="noopener"
+                               class="inline-flex items-center gap-1 text-xs font-semibold text-gold-dark hover:text-burgundy underline mt-1.5">
+                                Google Map တွင် လမ်းညွှန်ကြည့်ရန် →
+                            </a>
+                        </div>
+                    </div>
+
+                    <hr class="border-gold/20">
+
+                    <!-- Quick Guest Confirmation Form -->
+                    <form onsubmit="submitAttendForm(event)" class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-stone-600 mb-1">ဧည့်သည်တော် အမည်</label>
+                            <input type="text" id="guest-name" required placeholder="ဥပမာ - ကိုအောင်အောင် နှင့် မိသားစု"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-gold/40 text-sm focus:outline-none focus:border-burgundy">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-stone-600 mb-1">တက်ရောက်မည့် လူဦးရေ</label>
+                            <select id="guest-count" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-gold/40 text-sm focus:outline-none focus:border-burgundy">
+                                <option value="1">၁ ဦး</option>
+                                <option value="2" selected>၂ ဦး</option>
+                                <option value="3">၃ ဦး</option>
+                                <option value="4">၄ ဦး နှင့်အထက်</option>
+                            </select>
+                        </div>
+                        <button type="submit"
+                            class="w-full py-3 rounded-xl bg-burgundy hover:bg-burgundy-dark text-white font-bold text-sm shadow-md transition active:scale-[0.99]">
+                            တက်ရောက်မည်ဖြစ်ကြောင်း အတည်ပြုမည်
+                        </button>
+                    </form>
+
+                    <div id="attend-confirmed-msg" class="hidden bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl p-3.5 text-center text-sm">
+                        ကျေးဇူးအထူးတင်ရှိပါသည်! မင်္ဂလာပွဲနေ့တွင် နွေးထွေးစွာ ကြိုဆိုလျက်ရှိပါသည်။
+                    </div>
+                </div>
+            </div>
+
+            <!-- =====================================================
+                 STATE B: CANNOT ATTEND PANEL -> KBZPAY SCAN PHOTO
+                 ===================================================== -->
+            <div id="panel-decline" class="hidden mt-6 transition-all duration-300">
+                <div class="bg-gradient-to-b from-blue-50/80 to-ivory border-2 border-kbz/25 rounded-2xl p-5 sm:p-6 text-center space-y-4 shadow-sm">
+                    <!-- KBZPay Header Badge -->
+                    <div class="inline-flex items-center gap-2 bg-kbz text-white px-4 py-1.5 rounded-full text-xs font-bold tracking-wide shadow-sm">
+                        <span>KBZPay</span>
+                        <span>•</span>
+                        <span>မင်္ဂလာလက်ဖွဲ့ ပေးပို့ရန်</span>
+                    </div>
+
+                    <p class="text-sm text-stone-700 leading-relaxed">
+                        အကြောင်းအမျိုးမျိုးကြောင့် လူကိုယ်တိုင် မတက်ရောက်နိုင်သော်လည်း အဝေးမှ မေတ္တာပို့သပေးသည့်အတွက် ကျေးဇူးအထူးတင်ရှိပါသည်။ အောက်ပါ <strong class="text-kbz">KBZPay QR Code</strong> ကို Scan ဖတ်၍ မင်္ဂလာလက်ဖွဲ့ ပေးပို့နိုင်ပါသည်။
+                    </p>
+
+                    <!-- 
+                        GITHUB PAGES INSTRUCTION:
+                        သင်၏ KBZPay QR Code ပုံကို GitHub repo ထဲရှိ "images/kbzpay-qr.jpg" တွင်ထည့်ပါ။
+                    -->
+                    <div class="relative max-w-[240px] mx-auto bg-white p-3.5 rounded-2xl border-2 border-kbz/30 shadow-md">
+                        <img id="kbz-qr-img"
+                             src="./images/kbzpay-qr.jpg"
+                             alt="KBZPay QR Scan Photo"
+                             class="w-full h-auto rounded-xl"
+                             onerror="this.onerror=null; this.src='https://placehold.co/400x400/FFFFFF/0054A6?text=KBZPay+QR+Scan%0A(images/kbzpay-qr.jpg)';">
+                        <p class="text-[11px] font-bold text-kbz mt-2">Scan with KBZPay App</p>
+                    </div>
+
+                    <!-- Account Details + One-Click Copy Phone Number -->
+                    <div class="bg-white rounded-xl p-3.5 border border-kbz/20 max-w-xs mx-auto space-y-1.5">
+                        <p class="text-xs text-stone-500">အကောင့်အမည် (Account Name)</p>
+                        <p class="text-sm font-bold text-stone-800">U Kyaw Zay Yar / Daw Thiri Yadanar</p>
+                        
+                        <div class="pt-1 flex items-center justify-center gap-2">
+                            <span id="kbz-phone" class="font-mono font-bold text-base text-kbz">09790001234</span>
+                            <button type="button" onclick="copyKbzNumber()"
+                                class="bg-kbz/10 hover:bg-kbz hover:text-white text-kbz text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+                                နံပါတ်ကူးယူရန်
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="text-center text-xs text-stone-500 pb-6 space-y-1">
+            <p class="font-serif italic text-base text-burgundy">With Love, Kyaw Zay Yar &amp; Thiri Yadanar</p>
+            <p>မင်္ဂလာအပေါင်းနှင့် ပြည့်စုံကြပါစေ</p>
+        </footer>
+
+    </main>
+
+    <!-- Fullscreen Lightbox Modal for Wedding Invitation Card -->
+    <div id="lightbox-modal" onclick="closeLightbox()"
+         class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="relative max-w-2xl w-full max-h-[90vh] flex flex-col items-center" onclick="event.stopPropagation()">
+            <button onclick="closeLightbox()"
+                class="self-end mb-2 bg-white/20 hover:bg-white text-white hover:text-burgundy px-3.5 py-1.5 rounded-full text-xs font-bold transition">
+                ✕ ပိတ်မည်
+            </button>
+            <img id="lightbox-img" src="" alt="Full Invitation Card" class="max-h-[82vh] w-auto rounded-2xl shadow-2xl border border-gold/50">
+        </div>
+    </div>
+
+    <script>
+        /* =============================================================
+           1. RSVP TOGGLE SWITCH LOGIC (ပွဲတက်မယ် / မတက်ဘူး)
+           ============================================================= */
+        function setRsvpState(state) {
+            const indicator = document.getElementById('switch-indicator');
+            const btnAttend = document.getElementById('btn-attend');
+            const btnDecline = document.getElementById('btn-decline');
+            const panelAttend = document.getElementById('panel-attend');
+            const panelDecline = document.getElementById('panel-decline');
+
+            if (state === 'attend') {
+                // Slide pill to left
+                indicator.style.transform = 'translateX(0%)';
+                indicator.classList.remove('bg-kbz');
+                indicator.classList.add('bg-burgundy');
+
+                btnAttend.classList.replace('text-burgundy', 'text-white');
+                btnDecline.classList.replace('text-white', 'text-burgundy');
+
+                panelAttend.classList.remove('hidden');
+                panelDecline.classList.add('hidden');
+            } else {
+                // Slide pill to right & show KBZPay Scan Photo
+                indicator.style.transform = 'translateX(calc(100% + 0.25rem))';
+                indicator.classList.remove('bg-burgundy');
+                indicator.classList.add('bg-kbz');
+
+                btnDecline.classList.replace('text-burgundy', 'text-white');
+                btnAttend.classList.replace('text-white', 'text-burgundy');
+
+                panelAttend.classList.add('hidden');
+                panelDecline.classList.remove('hidden');
+            }
+        }
+
+        function submitAttendForm(e) {
+            e.preventDefault();
+            const name = document.getElementById('guest-name').value.trim();
+            const count = document.getElementById('guest-count').value;
+            const confirmMsg = document.getElementById('attend-confirmed-msg');
+            confirmMsg.innerHTML = `<strong>${name}</strong> (${count} ဦး) တက်ရောက်မည်ဖြစ်ကြောင်း မှတ်သားပြီးပါပြီ။ ကျေးဇူးအထူးတင်ရှိပါသည်!`;
+            confirmMsg.classList.remove('hidden');
+            showToast('တက်ရောက်မှု အတည်ပြုပြီးပါပြီ');
+        }
+
+        /* =============================================================
+           2. COPY KBZPAY PHONE NUMBER (iFrame-safe execCommand)
+           ============================================================= */
+        function copyKbzNumber() {
+            const phoneText = document.getElementById('kbz-phone').innerText;
+            const tempInput = document.createElement('input');
+            tempInput.value = phoneText;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast('KBZPay ဖုန်းနံပါတ် ' + phoneText + ' ကို ကူးယူပြီးပါပြီ');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast-box');
+            document.getElementById('toast-message').innerText = msg;
+            toast.classList.remove('opacity-0', '-translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-4');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 2800);
+        }
+
+        /* =============================================================
+           3. PRE-WEDDING MOTION CAROUSEL LOGIC
+           ============================================================= */
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.carousel-slide');
+        const dots = document.querySelectorAll('.slide-dot');
+        let slideInterval;
+
+        function goToSlide(index) {
+            slides[currentSlide].classList.remove('opacity-100', 'slide-active');
+            slides[currentSlide].classList.add('opacity-0', 'pointer-events-none');
+            dots[currentSlide].classList.replace('bg-white', 'bg-white/40');
+
+            currentSlide = (index + slides.length) % slides.length;
+
+            slides[currentSlide].classList.remove('opacity-0', 'pointer-events-none');
+            slides[currentSlide].classList.add('opacity-100', 'slide-active');
+            dots[currentSlide].classList.replace('bg-white/40', 'bg-white');
+        }
+
+        function changeSlide(step) {
+            goToSlide(currentSlide + step);
+            resetSlideTimer();
+        }
+
+        function resetSlideTimer() {
+            clearInterval(slideInterval);
+            slideInterval = setInterval(() => goToSlide(currentSlide + 1), 6500);
+        }
+
+        /* =============================================================
+           4. INVITATION CARD LIGHTBOX PREVIEW
+           ============================================================= */
+        function openLightbox(src) {
+            const modal = document.getElementById('lightbox-modal');
+            document.getElementById('lightbox-img').src = src;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeLightbox() {
+            const modal = document.getElementById('lightbox-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        /* =============================================================
+           5. COUNTDOWN TIMER (Set your wedding date here)
+           ============================================================= */
+        const weddingDate = new Date('2027-01-24T09:00:00+06:30').getTime();
+
+        function updateCountdown() {
+            const now = new Date().getTime();
+            const distance = Math.max(0, weddingDate - now);
+
+            const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const mins = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const secs = Math.floor((distance % (1000 * 60)) / 1000);
+
+            document.getElementById('cd-days').innerText = String(days).padStart(2, '0');
+            document.getElementById('cd-hours').innerText = String(hours).padStart(2, '0');
+            document.getElementById('cd-mins').innerText = String(mins).padStart(2, '0');
+            document.getElementById('cd-secs').innerText = String(secs).padStart(2, '0');
+        }
+
+        /* =============================================================
+           6. ROMANTIC FLOATING PETAL & SPARKLE PARTICLES
+           ============================================================= */
+        function initPetals() {
+            const canvas = document.getElementById('petal-canvas');
+            const ctx = canvas.getContext('2d');
+            let width = canvas.width = window.innerWidth;
+            let height = canvas.height = window.innerHeight;
+
+            window.addEventListener('resize', () => {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            });
+
+            const petals = Array.from({ length: 24 }, () => ({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                r: Math.random() * 4 + 2.5,
+                speedY: Math.random() * 0.7 + 0.3,
+                speedX: Math.random() * 0.6 - 0.3,
+                angle: Math.random() * Math.PI * 2,
+                spin: (Math.random() - 0.5) * 0.02,
+                isGold: Math.random() > 0.45
+            }));
+
+            function animatePetals() {
+                ctx.clearRect(0, 0, width, height);
+                petals.forEach(p => {
+                    p.y += p.speedY;
+                    p.x += p.speedX + Math.sin(p.angle) * 0.3;
+                    p.angle += p.spin;
+
+                    if (p.y > height + 10) {
+                        p.y = -10;
+                        p.x = Math.random() * width;
+                    }
+
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.angle);
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, p.r, p.r * 0.6, 0, 0, Math.PI * 2);
+                    ctx.fillStyle = p.isGold
+                        ? 'rgba(197, 155, 72, 0.28)'
+                        : 'rgba(158, 71, 88, 0.20)';
+                    ctx.fill();
+                    ctx.restore();
+                });
+                requestAnimationFrame(animatePetals);
+            }
+            animatePetals();
+        }
+
+        /* =============================================================
+           7. OPTIONAL ROMANTIC PIANO ARPEGGIO (Tone.js)
+           ============================================================= */
+        let isMusicPlaying = false;
+        let musicLoop = null;
+        let synth = null;
+
+        async function toggleAmbientMusic() {
+            const label = document.getElementById('music-label');
+            if (!isMusicPlaying) {
+                await Tone.start();
+                if (!synth) {
+                    synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: 'sine' },
+                        envelope: { attack: 0.4, decay: 0.8, sustain: 0.3, release: 2 }
+                    }).toDestination();
+                    synth.volume.value = -16;
+
+                    const notes = ['C4', 'E4', 'G4', 'B4', 'A4', 'C5', 'G4', 'E4'];
+                    let step = 0;
+                    musicLoop = new Tone.Loop(time => {
+                        synth.triggerAttackRelease(notes[step % notes.length], '2n', time);
+                        step++;
+                    }, '2n');
+                }
+                Tone.Transport.start();
+                musicLoop.start(0);
+                isMusicPlaying = true;
+                label.innerText = 'တေးသံပိတ်ရန်';
+                showToast('မင်္ဂလာတေးသံ ဖွင့်လိုက်ပါပြီ');
+            } else {
+                musicLoop.stop();
+                Tone.Transport.stop();
+                isMusicPlaying = false;
+                label.innerText = 'တေးသံဖွင့်ရန်';
+            }
+        }
+
+        window.onload = function () {
+            updateCountdown();
+            setInterval(updateCountdown, 1000);
+            resetSlideTimer();
+            initPetals();
+        };
+    </script>
+</body>
+</html>
